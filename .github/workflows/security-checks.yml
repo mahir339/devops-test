@@ -39,5 +39,8 @@ jobs:
 
       - name: Install and run Dockle container lint
         run: |
-          curl -sfL https://raw.githubusercontent.com/goodwithtech/dockle/master/install.sh | sudo sh -s -- -b /usr/local/bin v0.4.15
+          curl -sfL https://github.com/goodwithtech/dockle/releases/download/v0.4.15/dockle_0.4.15_Linux-64bit.tar.gz -o /tmp/dockle.tar.gz
+          tar -xzf /tmp/dockle.tar.gz -C /tmp dockle
+          sudo install -m 0755 /tmp/dockle /usr/local/bin/dockle
+          dockle --version
           dockle --ignore CIS-DI-0010 --exit-code 1 devops-client:ci
