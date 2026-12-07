@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'inventory'
+      projectPath: 'inventory-service/src/Inventory.Api/Inventory.Api.csproj'
+      testProject: 'inventory-service/tests/Inventory.UnitTests/Inventory.UnitTests.csproj'
+      dockerfilePath: 'inventory-service/src/Inventory.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_inventory'
+      sonarProjectName: 'inventory'

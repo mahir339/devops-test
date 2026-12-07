@@ -1,0 +1,166 @@
+services:
+  identity:
+    image: ${REGISTRY}/devops-store-identity:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-identity
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5006
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__IdentityDb: ${IDENTITY_DB_CONNECTION}
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Identity__SeedUsers__0__Password: ${IDENTITY_SEED_PASSWORD_0}
+      Identity__SeedUsers__1__Password: ${IDENTITY_SEED_PASSWORD_1}
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-identity"
+
+  catalog:
+    image: ${REGISTRY}/devops-store-catalog:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-catalog
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5001
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__CatalogDb: ${CATALOG_DB_CONNECTION}
+      ConnectionStrings__Redis: redis:6379
+      Cache__Enabled: "true"
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-catalog"
+
+  customer:
+    image: ${REGISTRY}/devops-store-customer:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-customer
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5002
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__CustomersDb: ${CUSTOMER_DB_CONNECTION}
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-customer"
+
+  inventory:
+    image: ${REGISTRY}/devops-store-inventory:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-inventory
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5003
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__InventoryDb: ${INVENTORY_DB_CONNECTION}
+      ConnectionStrings__RabbitMq: ${RABBITMQ_CONNECTION}
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-inventory"
+
+  order:
+    image: ${REGISTRY}/devops-store-order:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-order
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5004
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__OrderingDb: ${ORDER_DB_CONNECTION}
+      ConnectionStrings__RabbitMq: ${RABBITMQ_CONNECTION}
+      Services__CatalogUrl: http://${DEPLOYMENT_SLOT}-catalog:5001
+      Services__CustomerUrl: http://${DEPLOYMENT_SLOT}-customer:5002
+      Services__InventoryUrl: http://${DEPLOYMENT_SLOT}-inventory:5003
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-order"
+
+  notification:
+    image: ${REGISTRY}/devops-store-notification:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-notification
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5005
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__NotificationsDb: ${NOTIFICATION_DB_CONNECTION}
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      devops-store-network:
+        aliases:
+          - "${DEPLOYMENT_SLOT}-notification"
+
+  notification-worker:
+    image: ${REGISTRY}/devops-store-notification-worker:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-notification-worker
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      ConnectionStrings__NotificationsDb: ${NOTIFICATION_DB_CONNECTION}
+      ConnectionStrings__RabbitMq: ${RABBITMQ_CONNECTION}
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+    networks:
+      - devops-store-network
+
+  gateway:
+    image: ${REGISTRY}/devops-store-gateway:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-gateway
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      DEPLOYMENT_SLOT: ${DEPLOYMENT_SLOT}
+      Jwt__Audience: devops-store-api
+      Jwt__Issuer: devops-store-identity
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Cors__AllowedOrigins__0: ${STORE_ORIGIN}
+      Cors__AllowedOrigins__1: ${ADMIN_ORIGIN}
+      ReverseProxy__Clusters__identity__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-identity:5006/
+      ReverseProxy__Clusters__catalog__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-catalog:5001/
+      ReverseProxy__Clusters__customer__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-customer:5002/
+      ReverseProxy__Clusters__inventory__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-inventory:5003/
+      ReverseProxy__Clusters__order__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-order:5004/
+      ReverseProxy__Clusters__notification__Destinations__primary__Address: http://${DEPLOYMENT_SLOT}-notification:5005/
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT}:5000"
+    networks:
+      - devops-store-network
+
+networks:
+  devops-store-network:
+    external: true

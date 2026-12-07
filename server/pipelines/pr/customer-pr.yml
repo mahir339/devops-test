@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'customer'
+      projectPath: 'customer-service/src/Customers.Api/Customers.Api.csproj'
+      testProject: 'customer-service/tests/Customers.UnitTests/Customers.UnitTests.csproj'
+      dockerfilePath: 'customer-service/src/Customers.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_customer'
+      sonarProjectName: 'customer'

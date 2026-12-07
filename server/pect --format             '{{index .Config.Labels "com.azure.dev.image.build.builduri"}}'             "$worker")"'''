@@ -1,0 +1,62 @@
+[1mdiff --git a/deployment/scripts/deploy-notification-worker.sh b/deployment/scripts/deploy-notification-worker.sh[m
+[1mindex ae20bea..01717df 100644[m
+[1m--- a/deployment/scripts/deploy-notification-worker.sh[m
+[1m+++ b/deployment/scripts/deploy-notification-worker.sh[m
+[36m@@ -97,14 +97,52 @@[m [mfor slot in blue green; do[m
+     fi[m
+ done[m
+ [m
+[31m-if [[ ${#HEALTHY_SLOTS[@]} -ne 1 ]]; then[m
+[31m-    echo "FAILED: Expected exactly one healthy worker."[m
+[31m-    echo "Healthy worker count: ${#HEALTHY_SLOTS[@]}"[m
+[32m+[m[32mif [[ ${#HEALTHY_SLOTS[@]} -eq 0 ]]; then[m
+[32m+[m[32m    echo "FAILED: No healthy Blue/Green worker found."[m
+     echo "No deployment changes have been made."[m
+     exit 1[m
+[31m-fi[m
+[32m+[m[32melif [[ ${#HEALTHY_SLOTS[@]} -eq 1 ]]; then[m
+[32m+[m[32m    OLD_SLOT="${HEALTHY_SLOTS[0]}"[m
+[32m+[m[32melse[m
+[32m+[m[32m    echo "WARNING: Both Blue and Green workers are healthy."[m
+[32m+[m[32m    echo "Selecting the newest successful CI build as active."[m
+[32m+[m
+[32m+[m[32m    get_worker_build_id() {[m
+[32m+[m[32m        local worker="$1"[m
+[32m+[m[32m        local build_uri[m
+[32m+[m
+[32m+[m[32m        build_uri="$(docker inspect --format             '{{index .Config.Labels "com.azure.dev.image.build.builduri"}}'             "$worker")"[m
+[32m+[m
+[32m+[m[32m        if [[ "$build_uri" =~ /Build/([0-9]+)$ ]]; then[m
+[32m+[m[32m            printf '%s' "${BASH_REMATCH[1]}"[m
+[32m+[m[32m        else[m
+[32m+[m[32m            return 1[m
+[32m+[m[32m        fi[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    BLUE_BUILD="$(get_worker_build_id "$BLUE_WORKER")" || {[m
+[32m+[m[32m        echo "FAILED: Cannot determine Blue worker build ID."[m
+[32m+[m[32m        exit 1[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    GREEN_BUILD="$(get_worker_build_id "$GREEN_WORKER")" || {[m
+[32m+[m[32m        echo "FAILED: Cannot determine Green worker build ID."[m
+[32m+[m[32m        exit 1[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    echo "Blue build:  $BLUE_BUILD"[m
+[32m+[m[32m    echo "Green build: $GREEN_BUILD"[m
+ [m
+[31m-OLD_SLOT="${HEALTHY_SLOTS[0]}"[m
+[32m+[m[32m    if (( BLUE_BUILD > GREEN_BUILD )); then[m
+[32m+[m[32m        OLD_SLOT="blue"[m
+[32m+[m[32m    elif (( GREEN_BUILD > BLUE_BUILD )); then[m
+[32m+[m[32m        OLD_SLOT="green"[m
+[32m+[m[32m    else[m
+[32m+[m[32m        echo "FAILED: Both workers have the same build ID."[m
+[32m+[m[32m        echo "Manual investigation is required."[m
+[32m+[m[32m        exit 1[m
+[32m+[m[32m    fi[m
+[32m+[m[32mfi[m
+ [m
+ if [[ "$OLD_SLOT" == "blue" ]]; then[m
+     TARGET_SLOT="green"[m

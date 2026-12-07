@@ -1,0 +1,15 @@
+@if (config.status() === 'error') {
+  <ui-config-error [appName]="appName" [message]="config.loadError()" [configUrl]="config.configUrl" />
+} @else {
+  <ui-navbar
+    [brand]="appName"
+    [environment]="config.environment()"
+    [links]="links()"
+    [user]="auth.user()"
+    [signInPath]="null"
+    (signOut)="signOut()"
+  />
+  <main class="container pb-5">
+    <router-outlet />
+  </main>
+}

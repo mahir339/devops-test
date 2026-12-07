@@ -1,0 +1,67 @@
+
+parameters:
+  - name: scanPath
+    type: string
+    default: '$(Build.SourcesDirectory)'
+
+steps:
+  # Clean unused disk space before scanning
+  - script: |
+      set -e
+
+      echo "Disk space before cleanup:"
+      df -h /
+
+      sudo apt-get clean
+      docker system prune -af
+
+      echo "Disk space after cleanup:"
+      df -h /
+    displayName: Clean Agent Disk Space
+
+  # Prepare directories and permissions
+  - script: |
+      set -e
+
+      mkdir -p "$(Pipeline.Workspace)/depscan-vdb"
+      mkdir -p "$(Build.ArtifactStagingDirectory)/dep-scan"
+
+      chmod -R a+rwX "$(Pipeline.Workspace)/depscan-vdb"
+      chmod -R a+rwX "$(Build.ArtifactStagingDirectory)/dep-scan"
+
+      echo "Available disk space before scan:"
+      df -h /
+    displayName: Prepare OWASP Scan Directories
+
+  # Run OWASP dependency scan with app-only database
+  - script: |
+      set -e
+
+      docker pull ghcr.io/owasp-dep-scan/dep-scan:latest
+
+      docker run --rm \
+        -e VDB_HOME=/db \
+        -v "$(Pipeline.Workspace)/depscan-vdb:/db" \
+        -v "${{ parameters.scanPath }}:/app" \
+        -v "$(Build.ArtifactStagingDirectory)/dep-scan:/reports" \
+        ghcr.io/owasp-dep-scan/dep-scan depscan \
+        --src /app \
+        --reports-dir /reports \
+        --vdb-scope app
+
+      echo "Disk space after scan:"
+      df -h /
+
+      echo "Generated OWASP reports:"
+      ls -lah "$(Build.ArtifactStagingDirectory)/dep-scan"
+
+    displayName: Run OWASP Dependency Scan
+
+  # Publish reports even if scan fails
+  - task: PublishBuildArtifacts@1
+    displayName: Publish OWASP Scan Reports
+    condition: succeededOrFailed()
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/dep-scan'
+      ArtifactName: 'owasp-dependency-scan'
+      publishLocation: Container

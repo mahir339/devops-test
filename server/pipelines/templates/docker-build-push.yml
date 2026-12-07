@@ -1,0 +1,39 @@
+parameters:
+  - name: imageName
+    type: string
+
+  - name: dockerfilePath
+    type: string
+
+  - name: buildContext
+    type: string
+    default: '$(Build.SourcesDirectory)'
+
+  - name: buildTarget
+    type: string
+    default: ''
+
+steps:
+  - task: Docker@2
+    displayName: 'Build Docker Image - ${{ parameters.imageName }}'
+    inputs:
+      command: build
+      containerRegistry: 'DockerHub-Connection'
+      repository: 'mahir339/devops-store-${{ parameters.imageName }}'
+      Dockerfile: '${{ parameters.dockerfilePath }}'
+      buildContext: '${{ parameters.buildContext }}'
+      tags: |
+        $(Build.BuildId)
+        latest
+      ${{ if ne(parameters.buildTarget, '') }}:
+        arguments: '--target ${{ parameters.buildTarget }}'
+
+  - task: Docker@2
+    displayName: 'Push Docker Image - ${{ parameters.imageName }}'
+    inputs:
+      command: push
+      containerRegistry: 'DockerHub-Connection'
+      repository: 'mahir339/devops-store-${{ parameters.imageName }}'
+      tags: |
+        $(Build.BuildId)
+        latest

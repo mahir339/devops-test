@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'gateway'
+      projectPath: 'gateway/src/Gateway.Api/Gateway.Api.csproj'
+      testProject: 'gateway/tests/Gateway.UnitTests/Gateway.UnitTests.csproj'
+      dockerfilePath: 'gateway/src/Gateway.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_gateway'
+      sonarProjectName: 'gateway'

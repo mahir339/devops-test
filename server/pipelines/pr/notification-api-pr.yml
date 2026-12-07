@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'notification-api'
+      projectPath: 'notification-service/src/Notifications.Api/Notifications.Api.csproj'
+      testProject: 'notification-service/tests/Notifications.UnitTests/Notifications.UnitTests.csproj'
+      dockerfilePath: 'notification-service/src/Notifications.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_notification-api'
+      sonarProjectName: 'notification-api'

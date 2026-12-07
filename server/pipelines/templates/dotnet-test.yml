@@ -1,0 +1,51 @@
+
+parameters:
+  - name: testProject
+    type: string
+
+steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      packageType: sdk
+      version: '10.0.x'
+
+  - task: Cache@2
+    displayName: Cache NuGet packages
+    inputs:
+      key: '"nuget" | "$(Agent.OS)" | **/packages.lock.json, **/*.csproj, **/Directory.Packages.props, **/NuGet.Config, **/nuget.config'
+      restoreKeys: |
+        "nuget" | "$(Agent.OS)"
+      path: $(Pipeline.Workspace)/.nuget/packages
+
+  - script: |
+      export NUGET_PACKAGES="$(Pipeline.Workspace)/.nuget/packages"
+
+      dotnet restore "${{ parameters.testProject }}"
+
+      dotnet build "${{ parameters.testProject }}" \
+        --no-restore \
+        --configuration Release
+
+      dotnet test "${{ parameters.testProject }}" \
+        --no-build \
+        --no-restore \
+        --configuration Release \
+        --logger "trx;LogFileName=test-results.trx" \
+        --collect:"XPlat Code Coverage"
+    displayName: Build and test backend
+
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '**/test-results.trx'
+      failTaskOnFailedTests: true
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Publish code coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
+      codeCoverageTool: Cobertura

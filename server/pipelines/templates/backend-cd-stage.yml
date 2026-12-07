@@ -1,0 +1,75 @@
+parameters:
+  - name: serviceName
+    type: string
+
+  - name: displayName
+    type: string
+
+  - name: deploymentScript
+    type: string
+
+stages:
+  - stage: BackendServiceDeployment
+    displayName: ${{ parameters.displayName }}
+
+    jobs:
+      - job: DeployBackendService
+        displayName: Deploy ${{ parameters.displayName }}
+        timeoutInMinutes: 20
+
+        steps:
+          - checkout: self
+
+          - bash: |
+              set -euo pipefail
+
+              if [[ -z "$IMAGE_TAG" || "$IMAGE_TAG" == *'$('* ]]; then
+                echo "ERROR: Backend CI Build ID was not supplied."
+                exit 1
+              fi
+
+              echo "Service: ${{ parameters.serviceName }}"
+              echo "Image tag: $IMAGE_TAG"
+            displayName: Validate Backend CI Build ID
+            env:
+              IMAGE_TAG: $(imageTag)
+
+          - task: CopyFilesOverSSH@0
+            displayName: Copy deployment files to Ubuntu
+            inputs:
+              sshEndpoint: Local-Ubuntu-SSH
+              sourceFolder: '$(Build.SourcesDirectory)'
+              contents: |
+                deployment/scripts/deploy-backend-service.sh
+                deployment/scripts/check-backend-service.sh
+                deployment/scripts/deploy-notification-worker.sh
+                deployment/scripts/check-notification-worker.sh
+                deployment/compose/backend-slot.compose.yml
+              targetFolder: '$(remoteDirectory)'
+              cleanTargetFolder: false
+              overwrite: true
+              failOnEmptySource: true
+
+          - task: SSH@0
+            displayName: Deploy ${{ parameters.displayName }}
+            inputs:
+              sshEndpoint: Local-Ubuntu-SSH
+              runOptions: inline
+              readyTimeout: '20000'
+              failOnStdErr: false
+              inline: |
+                set -Eeuo pipefail
+
+                cd '/mnt/c/DEVOPS TEST STORE/devops-test/server'
+
+                echo "Starting ${{ parameters.displayName }} deployment..."
+
+                if [[ '${{ parameters.serviceName }}' == 'notification-worker' ]]; then
+                  bash deployment/scripts/${{ parameters.deploymentScript }} '$(imageTag)'
+                else
+                  bash deployment/scripts/${{ parameters.deploymentScript }} '${{ parameters.serviceName }}' '$(imageTag)'
+                fi
+
+                echo "${{ parameters.displayName }} deployment command completed."
+            env:
+              IMAGE_TAG: $(imageTag)

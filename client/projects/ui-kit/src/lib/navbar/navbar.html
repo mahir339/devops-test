@@ -1,0 +1,52 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" routerLink="/">
+      {{ brand() }}
+      <ui-environment-badge class="ms-2" [environment]="environment()" />
+    </a>
+    <button
+      class="navbar-toggler"
+      type="button"
+      aria-label="Toggle navigation"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu()"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" [class.show]="menuOpen()">
+      <ul class="navbar-nav me-auto">
+        @for (link of links(); track link.path) {
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              [routerLink]="link.path"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+              [attr.data-testid]="'nav-' + link.label.toLowerCase()"
+              (click)="menuOpen.set(false)"
+              >{{ link.label }}</a
+            >
+          </li>
+        }
+      </ul>
+      @if (user(); as u) {
+        <div class="d-flex align-items-center gap-2">
+          <span class="navbar-text small" data-testid="nav-user">
+            {{ u.displayName }}
+            <span class="text-white-50">({{ u.roles.join(', ') }})</span>
+          </span>
+          <button
+            type="button"
+            class="btn btn-outline-light btn-sm"
+            data-testid="nav-sign-out"
+            (click)="signOut.emit()"
+          >
+            Sign out
+          </button>
+        </div>
+      } @else if (signInPath()) {
+        <a class="btn btn-outline-light btn-sm" data-testid="nav-sign-in" [routerLink]="signInPath()">Sign in</a>
+      }
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,74 @@
+<ui-page-header [heading]="id() ? 'Edit product #' + id() : 'New product'" [showRefresh]="false" />
+
+<ui-alert [message]="error()" data-testid="product-error" />
+
+<div class="card" style="max-width: 40rem">
+  <div class="card-body">
+    <form #form="ngForm" (ngSubmit)="save()">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label" for="product-name">Name</label>
+          <input
+            id="product-name"
+            class="form-control"
+            name="name"
+            data-testid="product-name-input"
+            required
+            [ngModel]="model().name"
+            (ngModelChange)="update('name', $event)"
+          />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="product-price">Price (USD)</label>
+          <input
+            id="product-price"
+            class="form-control"
+            name="price"
+            type="number"
+            min="0.01"
+            step="0.01"
+            data-testid="product-price-input"
+            required
+            [ngModel]="model().price"
+            (ngModelChange)="update('price', $event)"
+          />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="product-category">Category</label>
+          <input
+            id="product-category"
+            class="form-control"
+            name="category"
+            data-testid="product-category-input"
+            required
+            [ngModel]="model().category"
+            (ngModelChange)="update('category', $event)"
+          />
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="product-description">Description</label>
+          <textarea
+            id="product-description"
+            class="form-control"
+            name="description"
+            rows="2"
+            data-testid="product-description-input"
+            [ngModel]="model().description"
+            (ngModelChange)="update('description', $event)"
+          ></textarea>
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <button
+          class="btn btn-primary"
+          type="submit"
+          data-testid="product-save"
+          [disabled]="saving() || loading() || !form.valid"
+        >
+          {{ saving() ? 'Saving...' : 'Save' }}
+        </button>
+        <a class="btn btn-outline-secondary" routerLink="/products">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>

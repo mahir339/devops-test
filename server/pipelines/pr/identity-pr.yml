@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'identity'
+      projectPath: 'identity-service/src/Identity.Api/Identity.Api.csproj'
+      testProject: 'identity-service/tests/Identity.UnitTests/Identity.UnitTests.csproj'
+      dockerfilePath: 'identity-service/src/Identity.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_identity'
+      sonarProjectName: 'identity'

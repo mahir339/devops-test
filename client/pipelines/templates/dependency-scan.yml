@@ -1,0 +1,33 @@
+steps:
+  - script: |
+      set -e
+
+      sudo apt-get clean
+      docker system prune -af
+
+      mkdir -p "$(Pipeline.Workspace)/depscan-vdb"
+      mkdir -p "$(Build.ArtifactStagingDirectory)/dep-scan"
+
+      chmod -R a+rwX "$(Pipeline.Workspace)/depscan-vdb"
+      chmod -R a+rwX "$(Build.ArtifactStagingDirectory)/dep-scan"
+
+      docker pull ghcr.io/owasp-dep-scan/dep-scan:latest
+
+      docker run --rm \
+        -e VDB_HOME=/db \
+        -v "$(Pipeline.Workspace)/depscan-vdb:/db" \
+        -v "$(Build.SourcesDirectory):/app" \
+        -v "$(Build.ArtifactStagingDirectory)/dep-scan:/reports" \
+        ghcr.io/owasp-dep-scan/dep-scan depscan \
+        --src /app \
+        --reports-dir /reports \
+        --vdb-scope app
+    displayName: Run OWASP Dependency Scan
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish OWASP Scan Reports
+    condition: succeededOrFailed()
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/dep-scan'
+      ArtifactName: 'owasp-dependency-scan'
+      publishLocation: Container

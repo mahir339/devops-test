@@ -1,0 +1,36 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY building-blocks/artifacts/packages/ ./building-blocks/artifacts/packages/
+COPY inventory-service/ ./inventory-service/
+
+WORKDIR /src/inventory-service
+RUN dotnet restore src/Inventory.Api/Inventory.Api.csproj
+
+RUN dotnet publish src/Inventory.Api/Inventory.Api.csproj \
+    -c Release \
+    -o /app/publish \
+    --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+
+RUN apk upgrade --no-cache \
+    && apk add --no-cache krb5-libs icu-libs \
+    && addgroup -g 10001 appgroup \
+    && adduser -u 10001 -G appgroup -s /sbin/nologin -D appuser
+
+WORKDIR /app
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_HTTP_PORTS=10008
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+
+COPY --from=build --chown=10001:10001 /app/publish .
+
+EXPOSE 10008
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD dotnet /app/Inventory.Api.dll --help >/dev/null 2>&1 || exit 1
+
+USER 10001:10001
+ENTRYPOINT ["dotnet", "Inventory.Api.dll"]

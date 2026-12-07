@@ -1,0 +1,60 @@
+steps:
+  - task: UseDotNet@2
+    displayName: Install .NET 10 SDK
+    inputs:
+      packageType: sdk
+      version: '10.0.x'
+
+  # Generate the standard 2.0.2 packages used by the backend services.
+  - bash: |
+      set -euo pipefail
+
+      projects=(
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Web/DevOpsStore.BuildingBlocks.Web.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Results/DevOpsStore.BuildingBlocks.Results.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Messaging/DevOpsStore.BuildingBlocks.Messaging.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Persistence/DevOpsStore.BuildingBlocks.Persistence.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Security/DevOpsStore.BuildingBlocks.Security.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Http/DevOpsStore.BuildingBlocks.Http.csproj"
+      )
+
+      for project in "${projects[@]}"; do
+        echo "Packing standard package: $project"
+        dotnet pack "$project" --configuration Release
+      done
+    displayName: Pack BuildingBlocks libraries - Version 2.0.2
+
+  # The notification worker uses these updated package versions.
+  - bash: |
+      set -euo pipefail
+
+      projects=(
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Results/DevOpsStore.BuildingBlocks.Results.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Web/DevOpsStore.BuildingBlocks.Web.csproj"
+        "building-blocks/src/DevOpsStore.BuildingBlocks.Messaging/DevOpsStore.BuildingBlocks.Messaging.csproj"
+      )
+
+      for project in "${projects[@]}"; do
+        echo "Packing updated package 2.0.3: $project"
+        dotnet pack "$project" --configuration Release -p:Version=2.0.3
+      done
+
+      echo "Generated NuGet packages:"
+      ls -lh building-blocks/artifacts/packages/*.nupkg
+    displayName: Pack updated Notification Worker dependencies - Version 2.0.3
+
+  - script: |
+      dotnet test \
+        building-blocks/tests/DevOpsStore.BuildingBlocks.UnitTests/DevOpsStore.BuildingBlocks.UnitTests.csproj \
+        --configuration Release \
+        --logger "trx;LogFileName=buildingblocks-tests.trx" \
+        --collect:"XPlat Code Coverage"
+    displayName: Run BuildingBlocks unit tests
+
+  - task: PublishTestResults@2
+    displayName: Publish BuildingBlocks test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '**/buildingblocks-tests.trx'
+      failTaskOnFailedTests: true

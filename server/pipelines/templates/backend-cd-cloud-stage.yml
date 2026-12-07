@@ -1,0 +1,49 @@
+parameters:
+  - name: serviceName
+    type: string
+
+  - name: displayName
+    type: string
+
+stages:
+  - stage: BackendCloudDeployment
+    displayName: Deploy ${{ parameters.displayName }} to Azure VM
+
+    jobs:
+      - job: DeployBackendService
+        displayName: Cloud Blue-Green Deployment
+        timeoutInMinutes: 30
+
+        steps:
+          - checkout: self
+
+          - task: Docker@2
+            displayName: Authenticate with Docker Hub
+            inputs:
+              command: login
+              containerRegistry: DockerHub-Connection
+
+          - bash: |
+              set -Eeuo pipefail
+
+              if [[ -z "$IMAGE_TAG" || "$IMAGE_TAG" == *'$('* ]]; then
+                echo "ERROR: Backend CI Build ID was not supplied."
+                exit 1
+              fi
+
+              echo "Service: $SERVICE_NAME"
+              echo "Image tag: $IMAGE_TAG"
+
+              if [[ "$SERVICE_NAME" == "notification-worker" ]]; then
+                bash deployment/scripts/deploy-notification-worker.cloud.sh "$IMAGE_TAG"
+              else
+                bash deployment/scripts/deploy-backend-service.cloud.sh "$SERVICE_NAME" "$IMAGE_TAG"
+              fi
+            displayName: Deploy ${{ parameters.displayName }} on Azure VM
+            workingDirectory: $(Build.SourcesDirectory)
+            env:
+              IMAGE_TAG: $(imageTag)
+              SERVICE_NAME: ${{ parameters.serviceName }}
+              ENV_FILE_PATH: /home/azureuser/devops-store/.env
+              STORE_ORIGIN: $(STORE_ORIGIN)
+              ADMIN_ORIGIN: $(ADMIN_ORIGIN)

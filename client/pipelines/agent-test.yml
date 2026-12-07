@@ -1,0 +1,13 @@
+trigger: none
+pr: none
+
+pool:
+  name: Default
+
+steps:
+  - script: |
+      echo "Self-hosted agent is working!"
+      echo "Machine: $(hostname)"
+      echo "Operating system:"
+      uname -a
+    displayName: 'Test Ubuntu self-hosted agent'

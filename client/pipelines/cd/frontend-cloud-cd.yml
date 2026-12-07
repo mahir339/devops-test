@@ -1,0 +1,76 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+pool:
+  name: DevOps-Test-Store-Cloud
+
+variables:
+  - group: DevOps-Store-Cloud-Config
+
+steps:
+  - checkout: self
+    clean: false
+
+  - task: Docker@2
+    displayName: Build Store Image
+    inputs:
+      command: build
+      containerRegistry: DockerHub-Connection
+      repository: mahir339/devops-test-store-store
+      Dockerfile: $(Build.SourcesDirectory)/Dockerfile
+      buildContext: $(Build.SourcesDirectory)
+      tags: |
+        $(Build.BuildId)
+        latest
+      arguments: --target store
+
+  - task: Docker@2
+    displayName: Push Store Image
+    inputs:
+      command: push
+      containerRegistry: DockerHub-Connection
+      repository: mahir339/devops-test-store-store
+      tags: |
+        $(Build.BuildId)
+        latest
+
+  - task: Docker@2
+    displayName: Build Admin Image
+    inputs:
+      command: build
+      containerRegistry: DockerHub-Connection
+      repository: mahir339/devops-test-store-admin
+      Dockerfile: $(Build.SourcesDirectory)/Dockerfile
+      buildContext: $(Build.SourcesDirectory)
+      tags: |
+        $(Build.BuildId)
+        latest
+      arguments: --target admin
+
+  - task: Docker@2
+    displayName: Push Admin Image
+    inputs:
+      command: push
+      containerRegistry: DockerHub-Connection
+      repository: mahir339/devops-test-store-admin
+      tags: |
+        $(Build.BuildId)
+        latest
+
+  - task: Docker@2
+    displayName: Authenticate Docker Hub on Azure VM agent
+    inputs:
+      command: login
+      containerRegistry: DockerHub-Connection
+
+  - bash: |
+      set -Eeuo pipefail
+      bash deployment/scripts/deploy-frontend-slot.cloud.sh "$(Build.BuildId)"
+    displayName: Deploy Frontend with Cloud Blue-Green Strategy
+    workingDirectory: $(Build.SourcesDirectory)
+    env:
+      API_BASE_URL: $(API_BASE_URL)

@@ -1,0 +1,124 @@
+<ui-page-header heading="Place an order" subtitle="order-service" (refresh)="load()">
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/orders">All orders</a>
+</ui-page-header>
+
+<ui-alert [message]="error()" data-testid="order-error" />
+<ui-alert type="warning" [message]="warning()" />
+
+<div class="card">
+  <div class="card-body">
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <label class="form-label small" for="order-customer">Customer</label>
+        <select
+          id="order-customer"
+          class="form-select"
+          name="customer"
+          data-testid="order-customer"
+          [ngModel]="customerId()"
+          (ngModelChange)="customerId.set($event)"
+        >
+          <option value="" disabled>Select customer</option>
+          @for (c of customers(); track c.id) {
+            <option [value]="c.id">{{ c.firstName }} {{ c.lastName }} ({{ c.email }})</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="row g-2 mb-3 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small" for="order-product">Product</label>
+        <select
+          id="order-product"
+          class="form-select"
+          name="product"
+          data-testid="order-product"
+          [ngModel]="productId()"
+          (ngModelChange)="productId.set($event)"
+        >
+          <option value="" disabled>Select product</option>
+          @for (p of products(); track p.id) {
+            <option [value]="p.id">
+              {{ p.name }} - {{ p.price | currency: 'USD' }}
+              @if (available(p.id); as left) {
+                ({{ left }} in stock)
+              } @else if (available(p.id) === 0) {
+                (out of stock)
+              }
+            </option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small" for="order-quantity">Quantity</label>
+        <input
+          id="order-quantity"
+          class="form-control"
+          type="number"
+          min="1"
+          name="quantity"
+          data-testid="order-quantity"
+          [ngModel]="quantity()"
+          (ngModelChange)="quantity.set($event)"
+        />
+      </div>
+      <div class="col-md-2 d-grid">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          data-testid="order-add-item"
+          [disabled]="!productId()"
+          (click)="addToCart()"
+        >
+          Add item
+        </button>
+      </div>
+    </div>
+
+    @if (cart().length) {
+      <table class="table table-sm" data-testid="order-cart">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Qty</th>
+            <th class="text-end">Line total</th>
+            <th><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of cart(); track line.product.id) {
+            <tr data-testid="cart-line">
+              <td>{{ line.product.name }}</td>
+              <td>{{ line.quantity }}</td>
+              <td class="text-end">{{ line.product.price * line.quantity | currency: 'USD' }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-link btn-sm text-danger" (click)="removeFromCart(line)">
+                  Remove
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">Estimated total</th>
+            <th class="text-end" data-testid="cart-total">{{ cartTotal() | currency: 'USD' }}</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    } @else {
+      <p class="text-body-secondary small">The cart is empty.</p>
+    }
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-testid="order-place"
+      [disabled]="placing() || !customerId() || !cart().length"
+      (click)="placeOrder()"
+    >
+      {{ placing() ? 'Placing...' : 'Place order' }}
+    </button>
+  </div>
+</div>

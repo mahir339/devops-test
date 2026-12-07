@@ -1,0 +1,77 @@
+<ui-page-header heading="Orders" subtitle="order-service" (refresh)="load()" />
+
+<ui-alert [message]="error()" />
+<ui-alert type="success" [message]="success()" data-testid="order-cancelled" />
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th class="text-end">Total</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of orders(); track o.id) {
+          <tr data-testid="order-row" [attr.data-order-id]="o.id">
+            <td>#{{ o.id }}</td>
+            <td>{{ o.customerName }}</td>
+            <td class="small">
+              @for (item of o.items; track item.productId) {
+                <div>{{ item.quantity }} x {{ item.productName }}</div>
+              }
+            </td>
+            <td class="text-end">{{ o.total | currency: 'USD' }}</td>
+            <td>
+              <span
+                class="badge"
+                data-testid="order-status"
+                [class]="o.status === 'Confirmed' ? 'text-bg-success' : 'text-bg-secondary'"
+                >{{ o.status }}</span
+              >
+              @if (o.cancelledAt) {
+                <div class="small text-body-secondary">{{ o.cancelledAt | date: 'short' }}</div>
+              }
+            </td>
+            <td class="small">{{ o.createdAt | date: 'short' }}</td>
+            <td class="text-end">
+              @if (o.status === 'Confirmed') {
+                <button
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  data-testid="order-cancel"
+                  (click)="toCancel.set(o)"
+                >
+                  Cancel
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="text-center text-body-secondary py-4">
+              {{ loading() ? 'Loading...' : 'No orders yet.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<ui-confirm-dialog
+  heading="Cancel order"
+  confirmLabel="Cancel order"
+  cancelLabel="Keep order"
+  [open]="!!toCancel()"
+  [busy]="cancelling()"
+  [message]="'Cancel order #' + toCancel()?.id + ' for ' + toCancel()?.customerName + '? Its stock will be released.'"
+  (confirmed)="confirmCancel()"
+  (cancelled)="toCancel.set(null)"
+/>

@@ -1,0 +1,71 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+
+  # Generate BuildingBlocks packages and run their unit tests.
+  - template: ../templates/building-blocks.yml
+
+  # Identity
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: identity
+      dockerfilePath: identity-service/src/Identity.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Catalog
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: catalog
+      dockerfilePath: catalog-service/src/Catalog.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Customer
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: customer
+      dockerfilePath: customer-service/src/Customers.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Inventory
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: inventory
+      dockerfilePath: inventory-service/src/Inventory.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Order
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: order
+      dockerfilePath: order-service/src/Ordering.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Notification API
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: notification
+      dockerfilePath: notification-service/src/Notifications.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Notification Worker
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: notification-worker
+      dockerfilePath: notification-service/src/Notifications.Worker/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'
+
+  # Gateway
+  - template: ../templates/docker-build-push.yml
+    parameters:
+      imageName: gateway
+      dockerfilePath: gateway/src/Gateway.Api/Dockerfile
+      buildContext: '$(Build.SourcesDirectory)'

@@ -1,0 +1,18 @@
+body {
+  background-color: #f5f6f8;
+}
+
+.card {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+.font-monospace-sm {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.85rem;
+}

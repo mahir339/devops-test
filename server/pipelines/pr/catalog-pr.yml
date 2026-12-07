@@ -1,0 +1,12 @@
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - template: ../templates/backend-pr.yml
+    parameters:
+      serviceName: 'catalog'
+      projectPath: 'catalog-service/src/Catalog.Api/Catalog.Api.csproj'
+      testProject: 'catalog-service/tests/Catalog.UnitTests/Catalog.UnitTests.csproj'
+      dockerfilePath: 'catalog-service/src/Catalog.Api/Dockerfile'
+      sonarProjectKey: 'mahirkumar_catalog'
+      sonarProjectName: 'catalog'

@@ -1,0 +1,33 @@
+
+parameters:
+  - name: projectPath
+    type: string
+
+  - name: buildConfiguration
+    type: string
+    default: Release
+
+steps:
+  - task: UseDotNet@2
+    displayName: Install .NET SDK
+    inputs:
+      packageType: sdk
+      version: '10.0.x'
+
+  - task: Cache@2
+    displayName: Cache NuGet packages
+    inputs:
+      key: '"nuget" | "$(Agent.OS)" | **/packages.lock.json, **/*.csproj, **/Directory.Packages.props, **/NuGet.Config, **/nuget.config'
+      restoreKeys: |
+        "nuget" | "$(Agent.OS)"
+      path: $(Pipeline.Workspace)/.nuget/packages
+
+  - script: |
+      export NUGET_PACKAGES="$(Pipeline.Workspace)/.nuget/packages"
+
+      dotnet restore "${{ parameters.projectPath }}"
+
+      dotnet build "${{ parameters.projectPath }}" \
+        --no-restore \
+        --configuration ${{ parameters.buildConfiguration }}
+    displayName: Restore and build .NET project

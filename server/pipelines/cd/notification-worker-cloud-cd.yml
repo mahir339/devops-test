@@ -1,0 +1,25 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: backendCI
+      source: Backend-CI-DockerHub-Publishing
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  name: DevOps-Test-Store-Cloud
+
+variables:
+  - group: DevOps-Store-Cloud-Config
+  - name: imageTag
+    value: $(resources.pipeline.backendCI.runID)
+
+stages:
+  - template: ../templates/backend-cd-cloud-stage.yml
+    parameters:
+      serviceName: 'notification-worker'
+      displayName: 'Notification Worker'

@@ -1,0 +1,70 @@
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: NodeTool@0
+    displayName: Install Node.js 22
+    inputs:
+      versionSpec: '22.x'
+
+  - script: |
+      npm install --global npm@11.20.0
+      node --version
+      npm --version
+    displayName: Set npm Version
+
+  - script: npm ci
+    displayName: Install Frontend Dependencies
+
+  - script: npm run lint
+    displayName: Run ESLint Checks
+
+  - script: npm run build
+    displayName: Build Angular Libraries and Applications
+
+  - script: npm run test:ci
+    displayName: Run Frontend Unit Tests with Coverage
+
+  - task: PublishTestResults@2
+    displayName: Publish JUnit Test Results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: '**/test-results/**/*.xml'
+      searchFolder: '$(Build.SourcesDirectory)'
+      failTaskOnFailedTests: true
+      testRunTitle: 'Frontend Unit Tests'
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Publish Frontend Code Coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: '$(Build.SourcesDirectory)/**/coverage/**/cobertura-coverage.xml'
+      pathToSources: '$(Build.SourcesDirectory)'
+      failIfCoverageEmpty: true
+
+  - template: ../templates/dependency-scan.yml
+
+  - task: Docker@2
+    displayName: Build Store Docker Image
+    inputs:
+      command: build
+      repository: devops-test-store-store
+      Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      arguments: '--target store'
+      tags: |
+        $(Build.BuildId)
+
+  - task: Docker@2
+    displayName: Build Admin Portal Docker Image
+    inputs:
+      command: build
+      repository: devops-test-store-admin
+      Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      arguments: '--target admin'
+      tags: |
+        $(Build.BuildId)

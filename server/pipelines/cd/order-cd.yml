@@ -1,0 +1,25 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: backendCI
+      source: Backend-CI-DockerHub-Publishing
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  name: Default
+
+variables:
+  imageTag: $(resources.pipeline.backendCI.runID)
+  remoteDirectory: '/mnt/c/DEVOPS TEST STORE/devops-test/server'
+
+stages:
+  - template: ../templates/backend-cd-stage.yml
+    parameters:
+      serviceName: 'order'
+      displayName: 'Order'
+      deploymentScript: 'deploy-backend-service.sh'

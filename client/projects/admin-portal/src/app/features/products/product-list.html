@@ -1,0 +1,65 @@
+<ui-page-header heading="Products" subtitle="catalog-service" (refresh)="load()">
+  <a class="btn btn-primary btn-sm" routerLink="/products/new" data-testid="product-new">New product</a>
+</ui-page-header>
+
+<ui-alert [message]="error()" />
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th class="text-end">Price</th>
+          <th>Description</th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of products(); track p.id) {
+          <tr data-testid="product-row" [attr.data-product-id]="p.id" [attr.data-product-name]="p.name">
+            <td>{{ p.id }}</td>
+            <td data-testid="product-name">{{ p.name }}</td>
+            <td><span class="badge text-bg-light">{{ p.category }}</span></td>
+            <td class="text-end" data-testid="product-price">{{ p.price | currency: 'USD' }}</td>
+            <td class="small text-body-secondary">{{ p.description }}</td>
+            <td class="text-end text-nowrap">
+              <a
+                class="btn btn-outline-primary btn-sm"
+                data-testid="product-edit"
+                [routerLink]="['/products', p.id, 'edit']"
+                >Edit</a
+              >
+              <button
+                type="button"
+                class="btn btn-outline-danger btn-sm ms-1"
+                data-testid="product-delete"
+                (click)="toDelete.set(p)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center text-body-secondary py-4">
+              {{ loading() ? 'Loading...' : 'No products.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<ui-confirm-dialog
+  heading="Delete product"
+  confirmLabel="Delete"
+  [open]="!!toDelete()"
+  [busy]="deleting()"
+  [message]="'Delete ' + toDelete()?.name + '? Existing orders keep their line items.'"
+  (confirmed)="confirmDelete()"
+  (cancelled)="toDelete.set(null)"
+/>

@@ -1,0 +1,28 @@
+services:
+  store:
+    image: ${REGISTRY}/devops-test-store-store:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-store
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: ${API_BASE_URL}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT}
+    ports:
+      - "127.0.0.1:${STORE_HOST_PORT}:80"
+    networks:
+      - devops-store-network
+
+  admin:
+    image: ${REGISTRY}/devops-test-store-admin:${IMAGE_TAG}
+    container_name: devops-store-${DEPLOYMENT_SLOT}-admin
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: ${API_BASE_URL}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT}
+    ports:
+      - "127.0.0.1:${ADMIN_HOST_PORT}:80"
+    networks:
+      - devops-store-network
+
+networks:
+  devops-store-network:
+    external: true

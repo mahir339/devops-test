@@ -1,0 +1,63 @@
+<ui-page-header heading="Products" subtitle="catalog" (refresh)="load()" />
+
+@if (!auth.isAuthenticated()) {
+  <p class="text-body-secondary small" data-testid="products-anonymous-hint">
+    You are browsing as a guest. <a routerLink="/login" [queryParams]="{ returnUrl: '/orders/new' }">Sign in</a> to
+    place orders.
+  </p>
+}
+
+<div class="row g-2 align-items-center mb-3">
+  <div class="col-auto">
+    <label class="col-form-label" for="category-filter">Category</label>
+  </div>
+  <div class="col-auto">
+    <select
+      id="category-filter"
+      class="form-select"
+      data-testid="category-filter"
+      [value]="category() ?? ''"
+      (change)="selectCategory($any($event.target).value)"
+    >
+      <option value="">All categories</option>
+      @for (c of categories(); track c) {
+        <option [value]="c" [selected]="c === category()">{{ c }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<ui-alert [message]="error()" />
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th class="text-end">Price</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of products(); track p.id) {
+          <tr data-testid="product-row" [attr.data-product-id]="p.id">
+            <td>{{ p.id }}</td>
+            <td>{{ p.name }}</td>
+            <td><span class="badge text-bg-light">{{ p.category }}</span></td>
+            <td class="text-end">{{ p.price | currency: 'USD' }}</td>
+            <td class="small text-body-secondary">{{ p.description }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center text-body-secondary py-4">
+              {{ loading() ? 'Loading...' : 'No products.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

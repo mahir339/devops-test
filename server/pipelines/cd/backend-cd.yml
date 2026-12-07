@@ -1,0 +1,59 @@
+trigger: none
+pr: none
+
+# Automatically deploy after a successful Backend CI run on main.
+resources:
+  pipelines:
+    - pipeline: backendCI
+      source: Backend-CI-DockerHub-Publishing
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  name: Default
+
+variables:
+  imageTag: $(resources.pipeline.backendCI.runID)
+
+stages:
+  - stage: BackendDeployment
+    displayName: Backend Blue-Green Deployment
+
+    jobs:
+      - job: DeployBackend
+        displayName: Deploy inactive backend slot
+        timeoutInMinutes: 30
+
+        steps:
+          - checkout: self
+
+          - bash: |
+              if [[ -z "$IMAGE_TAG" || "$IMAGE_TAG" == *'$('* ]]; then
+                echo "ERROR: Backend CI Build ID was not supplied."
+                exit 1
+              fi
+
+              echo "Backend CI Build ID: $IMAGE_TAG"
+            displayName: Validate upstream CI Build ID
+            env:
+              IMAGE_TAG: $(imageTag)
+
+          - task: Docker@2
+            displayName: Authenticate with Docker Hub
+            inputs:
+              command: login
+              containerRegistry: DockerHub-Connection
+
+          - bash: |
+              set -Eeuo pipefail
+
+              echo "Starting Backend Blue-Green deployment..."
+              bash deployment/scripts/deploy-backend-slot.sh "$IMAGE_TAG"
+            displayName: Deploy backend using Blue-Green strategy
+            workingDirectory: $(Build.SourcesDirectory)
+            env:
+              IMAGE_TAG: $(imageTag)
+              ENV_FILE_PATH: /mnt/c/DEVOPS TEST STORE/devops-test/.env
+              ACTIVE_CONFIG_PATH: /mnt/c/DEVOPS TEST STORE/devops-test/server/deployment/nginx/active-gateway.conf

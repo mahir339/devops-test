@@ -1,0 +1,21 @@
+parameters:
+  - name: dockerfilePath
+    type: string
+
+  - name: buildContext
+    type: string
+    default: '$(Build.SourcesDirectory)'
+
+  - name: imageName
+    type: string
+
+steps:
+  - task: Docker@2
+    displayName: Build Docker Image - ${{ parameters.imageName }}
+    inputs:
+      command: build
+      repository: '${{ parameters.imageName }}'
+      Dockerfile: '${{ parameters.dockerfilePath }}'
+      buildContext: '${{ parameters.buildContext }}'
+      tags: |
+        $(Build.BuildId)

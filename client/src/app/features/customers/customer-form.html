@@ -1,0 +1,73 @@
+<ui-page-header [heading]="isEdit() ? 'Edit customer #' + id() : 'New customer'" [showRefresh]="false" />
+
+<ui-alert [message]="error()" />
+
+<div class="card" style="max-width: 40rem">
+  <div class="card-body">
+    <p class="small text-body-secondary">Use test data only.</p>
+    <form #form="ngForm" (ngSubmit)="save()">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="customer-first-name">First name</label>
+          <input
+            id="customer-first-name"
+            class="form-control"
+            name="firstName"
+            data-testid="customer-first-name"
+            required
+            [ngModel]="model().firstName"
+            (ngModelChange)="update('firstName', $event)"
+          />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="customer-last-name">Last name</label>
+          <input
+            id="customer-last-name"
+            class="form-control"
+            name="lastName"
+            data-testid="customer-last-name"
+            required
+            [ngModel]="model().lastName"
+            (ngModelChange)="update('lastName', $event)"
+          />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="customer-email">Email</label>
+          <input
+            id="customer-email"
+            class="form-control"
+            name="email"
+            type="email"
+            data-testid="customer-email"
+            required
+            email
+            [ngModel]="model().email"
+            (ngModelChange)="update('email', $event)"
+          />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="customer-city">City</label>
+          <input
+            id="customer-city"
+            class="form-control"
+            name="city"
+            data-testid="customer-city"
+            [ngModel]="model().city"
+            (ngModelChange)="update('city', $event)"
+          />
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <button
+          class="btn btn-primary"
+          type="submit"
+          data-testid="customer-save"
+          [disabled]="saving() || loading() || !form.valid"
+        >
+          {{ saving() ? 'Saving...' : 'Save' }}
+        </button>
+        <a class="btn btn-outline-secondary" routerLink="/customers">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>

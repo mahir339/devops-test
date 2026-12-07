@@ -1,0 +1,69 @@
+<ui-page-header heading="Notifications" subtitle="notification-service" (refresh)="load()" />
+
+<p class="small text-body-secondary">
+  Order notifications are created asynchronously from message-broker events. Refresh if a new one is not listed yet.
+</p>
+
+<div class="row g-2 align-items-center mb-3">
+  <div class="col-auto">
+    <label class="col-form-label" for="notification-type">Type</label>
+  </div>
+  <div class="col-auto">
+    <select
+      id="notification-type"
+      class="form-select"
+      data-testid="notification-type-filter"
+      (change)="setFilter($any($event.target).value)"
+    >
+      <option value="">All types</option>
+      @for (t of types; track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<ui-alert [message]="error()" />
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Type</th>
+          <th>Order</th>
+          <th>Channel</th>
+          <th>Recipient</th>
+          <th>Subject</th>
+          <th>Message</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (n of visible(); track n.id) {
+          <tr
+            data-testid="notification-row"
+            [attr.data-type]="n.type"
+            [attr.data-order-id]="n.orderId ?? ''"
+          >
+            <td>{{ n.id }}</td>
+            <td><span class="badge" [class]="badge(n.type)">{{ n.type }}</span></td>
+            <td>{{ n.orderId !== null ? '#' + n.orderId : '-' }}</td>
+            <td><span class="badge text-bg-light">{{ n.channel }}</span></td>
+            <td>{{ n.recipient }}</td>
+            <td>{{ n.subject }}</td>
+            <td class="small text-body-secondary">{{ n.message }}</td>
+            <td class="small">{{ n.createdAt | date: 'short' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="text-center text-body-secondary py-4">
+              {{ loading() ? 'Loading...' : 'No notifications.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

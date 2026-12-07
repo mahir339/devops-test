@@ -1,0 +1,62 @@
+<ui-page-header heading="Inventory" subtitle="inventory-service" (refresh)="load()" />
+
+<ui-alert [message]="error()" />
+<ui-alert type="success" [message]="success()" data-testid="stock-saved" />
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Product</th>
+          <th>In stock</th>
+          <th>Updated</th>
+          <th style="width: 220px">Set stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.productId) {
+          <tr data-testid="stock-row" [attr.data-product-id]="row.productId">
+            <td>{{ row.productId }}</td>
+            <td>{{ row.productName }}</td>
+            <td>
+              <span class="badge" data-testid="stock-quantity" [class]="stockBadge(row.quantity)">{{
+                row.quantity ?? 'no record'
+              }}</span>
+            </td>
+            <td class="small">{{ row.updatedAt | date: 'short' }}</td>
+            <td>
+              <div class="input-group input-group-sm">
+                <input
+                  class="form-control"
+                  type="number"
+                  min="0"
+                  data-testid="stock-input"
+                  [name]="'qty' + row.productId"
+                  [attr.aria-label]="'New stock for ' + row.productName"
+                  [(ngModel)]="row.newQuantity"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-testid="stock-save"
+                  [disabled]="savingId() === row.productId"
+                  (click)="save(row)"
+                >
+                  Save
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center text-body-secondary py-4">
+              {{ loading() ? 'Loading...' : 'No products.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
