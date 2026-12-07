@@ -1,4 +1,3 @@
-# Build stage
 FROM node:22-alpine AS build
 WORKDIR /app
 
@@ -8,16 +7,15 @@ RUN npm ci
 COPY client/ ./
 RUN npm run build
 
-# Runtime stage (Alpine Nginx)
 FROM nginx:alpine AS runtime
 
-RUN apk upgrade --no-cache
-
-RUN sed -i 's/listen  *[0-9]*/listen 8080/g' /etc/nginx/conf.d/default.conf \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl=3.1.4-r5 \
+    && sed -i 's/listen  *[0-9]*/listen 8080/g' /etc/nginx/conf.d/default.conf \
     && sed -i '/user  nginx;/d' /etc/nginx/nginx.conf \
     && chown -R 101:101 /var/cache/nginx \
     && chown -R 101:101 /var/log/nginx \
-    && chown -R 101:101 /etc/nginx/conf.d \
+    && chown -R 101:101 /var/nginx/conf.d 2>/dev/null || chown -R 101:101 /etc/nginx/conf.d \
     && touch /var/run/nginx.pid \
     && chown -R 101:101 /var/run/nginx.pid
 
