@@ -1,0 +1,359 @@
+
+services:
+  # --------------------------------------------------
+  # INFRASTRUCTURE
+  # --------------------------------------------------
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: devops-store-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: devops-store-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: devops-store-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --------------------------------------------------
+  # DATABASE MIGRATION JOBS
+  # These run before the application APIs.
+  # --------------------------------------------------
+
+  identity-migrate:
+    image: devops-store-identity:local
+    build:
+      context: ./server
+      dockerfile: identity-service/src/Identity.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__IdentityDb: "Host=postgres;Port=5432;Database=identity_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  catalog-migrate:
+    image: devops-store-catalog:local
+    build:
+      context: ./server
+      dockerfile: catalog-service/src/Catalog.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  customer-migrate:
+    image: devops-store-customer:local
+    build:
+      context: ./server
+      dockerfile: customer-service/src/Customers.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__CustomersDb: "Host=postgres;Port=5432;Database=customers_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  inventory-migrate:
+    image: devops-store-inventory:local
+    build:
+      context: ./server
+      dockerfile: inventory-service/src/Inventory.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__InventoryDb: "Host=postgres;Port=5432;Database=inventory_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order-migrate:
+    image: devops-store-order:local
+    build:
+      context: ./server
+      dockerfile: order-service/src/Ordering.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__OrderingDb: "Host=postgres;Port=5432;Database=ordering_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-migrate:
+    image: devops-store-notification:local
+    build:
+      context: ./server
+      dockerfile: notification-service/src/Notifications.Api/Dockerfile
+    command: ["--migrate"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__NotificationsDb: "Host=postgres;Port=5432;Database=notifications_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --------------------------------------------------
+  # BACKEND SERVICES
+  # --------------------------------------------------
+
+  identity-service:
+    image: devops-store-identity:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__IdentityDb: "Host=postgres;Port=5432;Database=identity_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Identity__SeedUsers__0__Password: ${IDENTITY_SEED_PASSWORD_0}
+      Identity__SeedUsers__1__Password: ${IDENTITY_SEED_PASSWORD_1}
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      identity-migrate:
+        condition: service_completed_successfully
+
+  catalog-service:
+    image: devops-store-catalog:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__CatalogDb: "Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Redis: redis:6379
+      Cache__Enabled: "true"
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      catalog-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  customer-service:
+    image: devops-store-customer:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__CustomersDb: "Host=postgres;Port=5432;Database=customers_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      customer-migrate:
+        condition: service_completed_successfully
+
+  inventory-service:
+    image: devops-store-inventory:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__InventoryDb: "Host=postgres;Port=5432;Database=inventory_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__RabbitMq: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/%2F"
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      inventory-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  order-service:
+    image: devops-store-order:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__OrderingDb: "Host=postgres;Port=5432;Database=ordering_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__RabbitMq: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/%2F"
+      Services__CatalogUrl: http://catalog-service:5001
+      Services__CustomerUrl: http://customer-service:5002
+      Services__InventoryUrl: http://inventory-service:5003
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      order-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+      customer-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+
+  notification-service:
+    image: devops-store-notification:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__NotificationsDb: "Host=postgres;Port=5432;Database=notifications_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Database__MigrateOnStartup: "false"
+      Database__FailOnPendingMigrations: "true"
+    depends_on:
+      notification-migrate:
+        condition: service_completed_successfully
+
+  notification-worker:
+    image: devops-store-notification-worker:local
+    build:
+      context: ./server
+      dockerfile: notification-service/src/Notifications.Worker/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+      ConnectionStrings__NotificationsDb: "Host=postgres;Port=5432;Database=notifications_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__RabbitMq: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/%2F"
+    depends_on:
+      notification-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  # --------------------------------------------------
+  # GATEWAY
+  # Reuses the image you already created.
+  # --------------------------------------------------
+
+  gateway:
+    image: devops-store-gateway:local
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: devops-store-identity
+      Jwt__Audience: devops-store-api
+
+      Cors__AllowedOrigins__0: http://localhost:8081
+      Cors__AllowedOrigins__1: http://localhost:8082
+
+      ReverseProxy__Clusters__identity__Destinations__primary__Address: http://identity-service:5006/
+      ReverseProxy__Clusters__catalog__Destinations__primary__Address: http://catalog-service:5001/
+      ReverseProxy__Clusters__customer__Destinations__primary__Address: http://customer-service:5002/
+      ReverseProxy__Clusters__inventory__Destinations__primary__Address: http://inventory-service:5003/
+      ReverseProxy__Clusters__order__Destinations__primary__Address: http://order-service:5004/
+      ReverseProxy__Clusters__notification__Destinations__primary__Address: http://notification-service:5005/
+      ReverseProxy__Clusters__notification-worker__Destinations__primary__Address: http://notification-worker:5007/
+    depends_on:
+      identity-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+      customer-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+      notification-worker:
+        condition: service_started
+
+  # --------------------------------------------------
+  # FRONTEND APPLICATIONS
+  # --------------------------------------------------
+
+  store-frontend:
+    image: devops-store-store-frontend:local
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      target: store
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://localhost:5000
+      APP_ENVIRONMENT: development
+    ports:
+      - "8081:80"
+    depends_on:
+      gateway:
+        condition: service_started
+
+  admin-frontend:
+    image: devops-store-admin-frontend:local
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      target: admin
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://localhost:5000
+      APP_ENVIRONMENT: development
+    ports:
+      - "8082:80"
+    depends_on:
+      gateway:
+        condition: service_started
+
+# --------------------------------------------------
+# PERSISTENT VOLUMES
+# --------------------------------------------------
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
