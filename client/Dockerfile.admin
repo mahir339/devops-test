@@ -5,7 +5,7 @@ COPY client/package*.json ./
 RUN npm ci
 
 COPY client/ ./
-RUN npm run build:admin
+RUN npm run build:libs && npm run build:admin
 
 FROM nginx:alpine AS runtime
 
