@@ -1,0 +1,44 @@
+name: Task D-2 Security Checks
+
+on:
+push:
+branches: [ main ]
+pull_request:
+branches: [ main ]
+
+jobs:
+hadolint:
+runs-on: ubuntu-latest
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+
+  - name: Run hadolint on all Dockerfiles
+    uses: hadolint/hadolint-action@v3.1.0
+    with:
+      recursive: true
+      failure-threshold: error
+
+trivy-and-dockle:
+runs-on: ubuntu-latest
+needs: hadolint
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+
+  - name: Build devops-client image for security scanning
+    run: docker build -t devops-client:ci -f client/Dockerfile .
+
+  - name: Run Trivy CRITICAL gate
+    uses: aquasecurity/trivy-action@0.28.0
+    with:
+      image-ref: devops-client:ci
+      format: table
+      exit-code: "1"
+      severity: CRITICAL
+
+  - name: Run Dockle container lint
+    uses: wagoodman/dockle-action@v24.14.0
+    with:
+      image-name: devops-client:ci
+      args: --ignore CIS-DI-0010 --exit-code 1
