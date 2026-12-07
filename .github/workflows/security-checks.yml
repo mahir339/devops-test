@@ -80,13 +80,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Pack BuildingBlocks packages if missing
+      - name: Pack BuildingBlocks 2.0.3 packages
         if: matrix.is_dotnet
         run: |
           mkdir -p server/building-blocks/artifacts/packages
-          if [ -z "$(ls -A server/building-blocks/artifacts/packages/*.nupkg 2>/dev/null)" ]; then
-            dotnet pack server/building-blocks/BuildingBlocks.slnx -c Release -o server/building-blocks/artifacts/packages
-          fi
+          dotnet pack server/building-blocks/BuildingBlocks.slnx -c Release -p:Version=2.0.3 -o server/building-blocks/artifacts/packages
           ls -la server/building-blocks/artifacts/packages
 
       - name: Build Docker image
