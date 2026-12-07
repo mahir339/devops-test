@@ -1,83 +1,83 @@
 name: Task D-2 Security Checks (All 10 Services)
 
 on:
-push:
-branches: [ main ]
-pull_request:
-branches: [ main ]
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
-lint-and-scan:
-runs-on: ubuntu-latest
-strategy:
-  fail-fast: false
-  matrix:
-    include:
-      - name: devops-client
-        dockerfile: client/Dockerfile
-        context: .
-        dockle_args: --ignore CIS-DI-0010 --exit-code 1
-      - name: devops-admin
-        dockerfile: client/Dockerfile.admin
-        context: .
-        dockle_args: --ignore CIS-DI-0010 --exit-code 1
-      - name: catalog-api
-        dockerfile: server/catalog-service/src/Catalog.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: customers-api
-        dockerfile: server/customer-service/src/Customers.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: gateway-api
-        dockerfile: server/gateway/src/Gateway.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: identity-api
-        dockerfile: server/identity-service/src/Identity.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: inventory-api
-        dockerfile: server/inventory-service/src/Inventory.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: notifications-api
-        dockerfile: server/notification-service/src/Notifications.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: notifications-worker
-        dockerfile: server/notification-service/src/Notifications.Worker/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
-      - name: ordering-api
-        dockerfile: server/order-service/src/Ordering.Api/Dockerfile
-        context: ./server
-        dockle_args: --exit-code 1
+  lint-and-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: devops-client
+            dockerfile: client/Dockerfile
+            context: .
+            dockle_args: --ignore CIS-DI-0010 --exit-code 1
+          - name: devops-admin
+            dockerfile: client/Dockerfile.admin
+            context: .
+            dockle_args: --ignore CIS-DI-0010 --exit-code 1
+          - name: catalog-api
+            dockerfile: server/catalog-service/src/Catalog.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: customers-api
+            dockerfile: server/customer-service/src/Customers.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: gateway-api
+            dockerfile: server/gateway/src/Gateway.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: identity-api
+            dockerfile: server/identity-service/src/Identity.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: inventory-api
+            dockerfile: server/inventory-service/src/Inventory.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: notifications-api
+            dockerfile: server/notification-service/src/Notifications.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: notifications-worker
+            dockerfile: server/notification-service/src/Notifications.Worker/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
+          - name: ordering-api
+            dockerfile: server/order-service/src/Ordering.Api/Dockerfile
+            context: ./server
+            dockle_args: --exit-code 1
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Lint Dockerfile with Hadolint
-    uses: hadolint/hadolint-action@v3.1.0
-    with:
-      dockerfile: ${{ matrix.dockerfile }}
-      failure-threshold: error
+      - name: Lint Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: ${{ matrix.dockerfile }}
+          failure-threshold: error
 
-  - name: Build Docker image
-    run: docker build -t ${{ matrix.name }}:ci -f ${{ matrix.dockerfile }} ${{ matrix.context }}
+      - name: Build Docker image
+        run: docker build -t ${{ matrix.name }}:ci -f ${{ matrix.dockerfile }} ${{ matrix.context }}
 
-  - name: Run Trivy CRITICAL gate
-    uses: aquasecurity/trivy-action@master
-    with:
-      image-ref: ${{ matrix.name }}:ci
-      format: table
-      exit-code: "1"
-      severity: CRITICAL
+      - name: Run Trivy CRITICAL gate
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ matrix.name }}:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL
 
-  - name: Install and run Dockle
-    run: |
-      curl -sfL https://github.com/goodwithtech/dockle/releases/download/v0.4.15/dockle_0.4.15_Linux-64bit.tar.gz -o /tmp/dockle.tar.gz
-      tar -xzf /tmp/dockle.tar.gz -C /tmp dockle
-      sudo install -m 0755 /tmp/dockle /usr/local/bin/dockle
-      dockle ${{ matrix.dockle_args }} ${{ matrix.name }}:ci
+      - name: Install and run Dockle
+        run: |
+          curl -sfL https://github.com/goodwithtech/dockle/releases/download/v0.4.15/dockle_0.4.15_Linux-64bit.tar.gz -o /tmp/dockle.tar.gz
+          tar -xzf /tmp/dockle.tar.gz -C /tmp dockle
+          sudo install -m 0755 /tmp/dockle /usr/local/bin/dockle
+          dockle ${{ matrix.dockle_args }} ${{ matrix.name }}:ci
