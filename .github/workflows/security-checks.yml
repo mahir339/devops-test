@@ -16,42 +16,52 @@ jobs:
           - name: devops-client
             dockerfile: client/Dockerfile
             context: .
+            is_dotnet: false
             dockle_args: --ignore CIS-DI-0010 --exit-code 1
           - name: devops-admin
             dockerfile: client/Dockerfile.admin
             context: .
+            is_dotnet: false
             dockle_args: --ignore CIS-DI-0010 --exit-code 1
           - name: catalog-api
             dockerfile: server/catalog-service/src/Catalog.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: customers-api
             dockerfile: server/customer-service/src/Customers.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: gateway-api
             dockerfile: server/gateway/src/Gateway.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: identity-api
             dockerfile: server/identity-service/src/Identity.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: inventory-api
             dockerfile: server/inventory-service/src/Inventory.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: notifications-api
             dockerfile: server/notification-service/src/Notifications.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: notifications-worker
             dockerfile: server/notification-service/src/Notifications.Worker/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
           - name: ordering-api
             dockerfile: server/order-service/src/Ordering.Api/Dockerfile
             context: ./server
+            is_dotnet: true
             dockle_args: --exit-code 1
 
     steps:
@@ -63,6 +73,21 @@ jobs:
         with:
           dockerfile: ${{ matrix.dockerfile }}
           failure-threshold: error
+
+      - name: Setup .NET SDK
+        if: matrix.is_dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pack BuildingBlocks packages if missing
+        if: matrix.is_dotnet
+        run: |
+          mkdir -p server/building-blocks/artifacts/packages
+          if [ -z "$(ls -A server/building-blocks/artifacts/packages/*.nupkg 2>/dev/null)" ]; then
+            dotnet pack server/building-blocks/BuildingBlocks.slnx -c Release -o server/building-blocks/artifacts/packages
+          fi
+          ls -la server/building-blocks/artifacts/packages
 
       - name: Build Docker image
         run: docker build -t ${{ matrix.name }}:ci -f ${{ matrix.dockerfile }} ${{ matrix.context }}
