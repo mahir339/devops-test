@@ -5,9 +5,8 @@ COPY building-blocks/artifacts/packages/ ./building-blocks/artifacts/packages/
 COPY notification-service/ ./notification-service/
 
 WORKDIR /src/notification-service
-RUN dotnet restore src/Notifications.Worker/Notifications.Worker.csproj
-
-RUN dotnet publish src/Notifications.Worker/Notifications.Worker.csproj \
+RUN dotnet restore src/Notifications.Worker/Notifications.Worker.csproj \
+    && dotnet publish src/Notifications.Worker/Notifications.Worker.csproj \
     -c Release \
     -o /app/publish \
     --no-restore
@@ -15,7 +14,7 @@ RUN dotnet publish src/Notifications.Worker/Notifications.Worker.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 
 RUN apk upgrade --no-cache \
-    && apk add --no-cache krb5-libs icu-libs \
+    && apk add --no-cache krb5-libs~=1.22 icu-libs~=78 \
     && addgroup -g 10001 appgroup \
     && adduser -u 10001 -G appgroup -s /sbin/nologin -D appuser
 
@@ -30,7 +29,7 @@ COPY --from=build --chown=10001:10001 /app/publish .
 EXPOSE 10006
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD dotnet /app/Notifications.Worker.dll --help >/dev/null 2>&1 || exit 1
+    CMD ["/bin/sh", "-c", "dotnet /app/Notifications.Worker.dll --help >/dev/null 2>&1 || exit 1"]
 
 USER 10001:10001
 ENTRYPOINT ["dotnet", "Notifications.Worker.dll"]
