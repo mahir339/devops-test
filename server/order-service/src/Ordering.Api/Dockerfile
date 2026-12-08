@@ -1,5 +1,5 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.404@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS build
 WORKDIR /src
 
 COPY building-blocks/artifacts/packages/ ./building-blocks/artifacts/packages/
@@ -13,7 +13,7 @@ RUN dotnet restore src/Ordering.Api/Ordering.Api.csproj \
     --no-restore
 
 # Runtime stage (Alpine)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-alpine3.24@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930 AS runtime
 
 # Upgrade packages to fix the 7 HIGH vulnerabilities in busybox
 RUN apk upgrade --no-cache \
