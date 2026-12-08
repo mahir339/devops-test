@@ -142,8 +142,9 @@ jobs:
           IMAGE="ghcr.io/${OWNER}/${{ matrix.name }}"
           docker tag ${{ matrix.name }}:ci "${IMAGE}:ci"
           docker tag ${{ matrix.name }}:ci "${IMAGE}:${{ github.sha }}"
-          docker push "${IMAGE}:ci"
-          docker push "${IMAGE}:${{ github.sha }}"
+          for TAG in ci ${{ github.sha }}; do
+            for i in 1 2 3; do docker push "${IMAGE}:${TAG}" && break; [ "$i" = 3 ] && exit 1; sleep $((i*10)); done
+          done
           DIGEST_REF=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${IMAGE}:ci" | grep "^${IMAGE}@sha256:" | head -n1)
           test -n "$DIGEST_REF"
           echo "IMAGE_DIGEST=${DIGEST_REF}" >> "$GITHUB_ENV"
